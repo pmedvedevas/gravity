@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "watchtypes": "tsc --noEmit --watch",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },
