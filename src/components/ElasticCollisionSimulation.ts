@@ -1,35 +1,23 @@
 import { GlobalConfig } from "./GlobalConfig.ts";
 import { Particle } from "./Particle.ts";
-import { Display } from "./Display.ts";
+import { Simulation } from "./Simulation.ts";
 
-export class SimulationLoop {
-    private lastTime = 0;
-    private accumulatedTime = 0;
+export class ElasticCollisionSimulation extends Simulation {
     private spawnTimer = 0;
     private readonly particlePool: Particle[];
     private readonly particles: Particle[];
-    private readonly display: Display;
-    private static readonly MAX_PARTICLES = 10;
+    private static readonly MAX_PARTICLES = 5;
 
     constructor() {
+        super();
         this.particlePool = [];
-        for (let i = 0; i < SimulationLoop.MAX_PARTICLES; i++) {
+        for (let i = 0; i < ElasticCollisionSimulation.MAX_PARTICLES; i++) {
             this.particlePool.push(new Particle());
         }
         this.particles = [this.particlePool.pop()!];
-        this.display = new Display();
     }
 
-    public start() {
-        requestAnimationFrame(this.loop)
-    }
-
-    private readonly loop = (timestamp: number): void => {
-        this.update(timestamp);
-        requestAnimationFrame(this.loop);
-    }
-
-    private update(timestamp: number): void {
+    public update(timestamp: number): void {
         if (this.lastTime === 0) {
             this.lastTime = timestamp;
         }

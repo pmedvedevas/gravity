@@ -1,4 +1,4 @@
-import { SimulationLoop } from "./components/SimulationLoop.ts";
+import { ElasticCollisionSimulation } from "./components/ElasticCollisionSimulation.ts";
 
-const simulation = new SimulationLoop();
+const simulation = new ElasticCollisionSimulation();
 simulation.start();

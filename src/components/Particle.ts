@@ -1,109 +1,130 @@
 import { GlobalConfig } from "./GlobalConfig.ts";
+import { Vector2D } from "./Vector2D.ts";
+
+export type ParticleConstructorParams = Readonly<{
+    x?: number;
+    y?: number;
+    speed?: number;
+    angle?: number;
+    radius?: number;
+    mass?: number;
+}>
 
 export class Particle {
-    private readonly circleRadius: number = 0;
-    private x: number;
-    private y: number;
-    private prevX: number;
-    private prevY: number;
-    private velocityX: number;
-    private velocityY: number;
+    private readonly position: Vector2D;
+    private readonly prevPosition: Vector2D;
+    private readonly velocity: Vector2D;
+    private readonly radius: number;
+    private readonly mass: number;
 
-    constructor() {
-        while(this.circleRadius < 10) {
-            this.circleRadius = Math.random() * 70;
+    constructor(params?: ParticleConstructorParams) {
+        const { x, y, angle, speed, radius, mass } = params ?? {};
+        this.radius = radius ?? this.generateRandomNumber(10, 70);
+        this.mass = mass ?? this.radius;
+        this.position = this.getInitialPosition(x, y);
+        this.prevPosition = new Vector2D(this.position.x, this.position.y);
+        this.velocity = this.getInitialVelocity(angle, speed);
+
+        if (params && !this.isParticleConstructorParamsValid(params)) {
+            throw new Error("Particle constructor params are not valid")
         }
-        this.x = this.generateRandomNumber(this.circleRadius, GlobalConfig.canvasWidth - this.circleRadius);
-        this.y = this.generateRandomNumber(this.circleRadius, GlobalConfig.canvasHeight - this.circleRadius);
-        this.prevX = this.x;
-        this.prevY= this.y;
-        const randomAngle = this.generateRandomNumber(0, Math.PI * 2);
-        this.velocityX = Math.cos(randomAngle) * GlobalConfig.SPEED;
-        this.velocityY = Math.sin(randomAngle) * GlobalConfig.SPEED;
     }
 
     public updatePosition(deltaTime: number): void {
-        this.prevX = this.x;
-        this.prevY = this.y;
-        this.x += this.velocityX * deltaTime;
-        this.y += this.velocityY * deltaTime;
+        this.prevPosition.copy(this.position);
+        const deltaDistance = this.velocity.getMultiplied(deltaTime);
+        this.position.add(deltaDistance);
 
-        if (this.x - this.circleRadius <= 0) {
-            this.velocityX *= -1;
-            this.x = this.circleRadius;
+        if (this.position.x - this.radius <= 0) {
+            this.velocity.invertX();
+            this.position.x = this.radius;
         }
 
-        if (this.x + this.circleRadius >= GlobalConfig.canvasWidth) {
-            this.velocityX *= -1;
-            this.x = GlobalConfig.canvasWidth - this.circleRadius;
+        if (this.position.x + this.radius >= GlobalConfig.canvasWidth) {
+            this.velocity.invertX();
+            this.position.x = GlobalConfig.canvasWidth - this.radius;
         }
 
-        if (this.y - this.circleRadius <= 0) {
-            this.velocityY *= -1;
-            this.y = this.circleRadius;
+        if (this.position.y - this.radius <= 0) {
+            this.velocity.invertY();
+            this.position.y = this.radius;
         }
 
-        if (this.y + this.circleRadius >= GlobalConfig.canvasHeight) {
-            this.velocityY *= -1;
-            this.y = GlobalConfig.canvasHeight - this.circleRadius;
+        if (this.position.y + this.radius >= GlobalConfig.canvasHeight) {
+            this.velocity.invertY();
+            this.position.y = GlobalConfig.canvasHeight - this.radius;
         }
     };
 
     public resolveCollisions(other: Particle): void {
-        const dx = other.x - this.x;
-        const dy = other.y - this.y;
-        const distance = Math.hypot(dx, dy);
+        const collisionNormal = other.position.getSubtracted(this.position)
+        const distance = collisionNormal.magnitude();
         const minDistance = this.getRadius() + other.getRadius();
 
         if (distance === 0 || distance >= minDistance) {
             return;
         }
 
-        const normalX = dx / distance;
-        const normalY = dy / distance;
+        collisionNormal.normalize();
+        const unitNormal = collisionNormal;
+        const relativeVelocity = this.velocity.getSubtracted(other.velocity);
+        const velocityAlongCollisionNormal = relativeVelocity.dotProduct(unitNormal);
+        if (velocityAlongCollisionNormal < 0) {
+            return;
+        }
 
-        const relativeVelocityX = this.velocityX - other.velocityX;
-        const relativeVelocityY = this.velocityY - other.velocityY;
+        const impulseMagnitude = (-2 * velocityAlongCollisionNormal) / ((1 / this.mass) + (1 / other.mass));
+        const impulse = unitNormal.getMultiplied(impulseMagnitude);
+        const thisParticleImpulse = impulse.getMultiplied(1 / this.mass);
+        const otherParticleImpulse = impulse.getMultiplied(1 / other.mass);
 
-        const velocityAlongNormal = normalX * relativeVelocityX + normalY * relativeVelocityY;
-
-        // if (velocityAlongNormal > 0) {
-        //     return;
-        // }
-
-        const impulse = -velocityAlongNormal;
-
-        const impulseX = impulse * normalX;
-        const impulseY = impulse * normalY;
-
-        this.velocityX += impulseX;
-        this.velocityY += impulseY;
-        other.velocityX -= impulseX;
-        other.velocityY -= impulseY;
+        this.velocity.add(thisParticleImpulse);
+        other.velocity.subtract(otherParticleImpulse);
 
         const overlap = minDistance - distance;
-        const correctionX = Math.ceil(normalX * (overlap / 2));
-        const correctionY = Math.ceil(normalY * (overlap / 2));
-
-        this.x -= correctionX;
-        this.y -= correctionY;
-        other.x += correctionX;
-        other.y += correctionY;
+        const correction = unitNormal.getMultiplied(overlap / 2);
+        this.position.subtract(correction);
+        other.position.add(correction);
     }
 
     public getRadius(): number {
-        return this.circleRadius;
+        return this.radius;
     }
 
-    public getAdjustedX(shiftRatio: number): number {
-        return this.prevX + (this.x - this.prevX) * shiftRatio;
+    public getAdjustedPosition(shiftRatio: number): Vector2D {
+        const deltaPosition = this.position.getSubtracted(this.prevPosition);
+        deltaPosition.multiply(shiftRatio);
+        this.prevPosition.add(deltaPosition);
+        return this.prevPosition;
     }
 
-    public getAdjustedY(shiftRatio: number): number {
-        return this.prevY + (this.y - this.prevY) * shiftRatio;
+    private getInitialPosition(x?: number, y?: number): Vector2D {
+        const positionX = x ?? this.generateRandomNumber(this.radius, GlobalConfig.canvasWidth - this.radius);
+        const positionY = y ?? this.generateRandomNumber(this.radius, GlobalConfig.canvasHeight - this.radius);
+        return new Vector2D(positionX, positionY);
+    }
+
+    private getInitialVelocity(angle?: number, speed?: number): Vector2D {
+        const angleInRadians = this.convertToRadians(angle ?? this.generateRandomNumber(0, 360));
+        const speedValue = speed ?? this.generateRandomNumber(50, 550);
+        const velocityX = Math.cos(angleInRadians) * speedValue;
+        const velocityY = Math.sin(angleInRadians) * speedValue;
+        return new Vector2D(velocityX, velocityY);
     }
 
     private generateRandomNumber(min: number, max: number): number {
         return Math.random() * (max - min) + min;
+    }
+
+    private convertToRadians(angle: number): number {
+        return angle * (Math.PI / 180);
+    }
+
+    private isParticleConstructorParamsValid({ x, y, radius, mass, angle }: ParticleConstructorParams): boolean {
+        return (!x || x > 0 && x <= GlobalConfig.canvasWidth - this.radius) &&
+            (!y || y > 0 && y <= GlobalConfig.canvasHeight - this.radius) &&
+            (!angle || angle > 0 && angle <= 360) &&
+            (!radius || radius > 0 && radius < (Math.min(GlobalConfig.canvasHeight, GlobalConfig.canvasWidth) / 4)) &&
+            (!mass || mass > 0 && mass !== Infinity)
     }
 }

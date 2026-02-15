@@ -19,7 +19,8 @@ export class Display {
     private drawParticle(particle: Particle, shiftRatio: number): void {
         this.context.beginPath();
         this.context.fillStyle = '#ffffff';
-        this.context.arc(particle.getAdjustedX(shiftRatio), particle.getAdjustedY(shiftRatio), particle.getRadius(), 0, Math.PI * 2);
+        const { x, y } = particle.getAdjustedPosition(shiftRatio);
+        this.context.arc(x, y, particle.getRadius(), 0, Math.PI * 2);
         this.context.fill();
     }
 
