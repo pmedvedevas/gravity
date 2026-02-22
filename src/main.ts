@@ -1,4 +1,4 @@
-import { ElasticCollisionSimulation } from "./components/ElasticCollisionSimulation.ts";
+import { GravitySimulation } from "./components/GravitySimulation.ts";
 
-const simulation = new ElasticCollisionSimulation();
+const simulation = new GravitySimulation();
 simulation.start();

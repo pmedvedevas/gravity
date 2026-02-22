@@ -1,17 +1,17 @@
-import { GlobalConfig } from "./GlobalConfig.ts";
-import { Particle } from "./Particle.ts";
 import { Simulation } from "./Simulation.ts";
+import { Particle } from "./Particle.ts";
+import { GlobalConfig } from "./GlobalConfig.ts";
 
-export class ElasticCollisionSimulation extends Simulation {
-    private spawnTimer = 0;
+export class GravitySimulation extends Simulation {
+    private static readonly MAX_PARTICLES = 5;
     private readonly particlePool: Particle[];
     private readonly particles: Particle[];
-    private static readonly MAX_PARTICLES = 5;
+    private spawnTimer = 0;
 
     constructor() {
         super();
         this.particlePool = [];
-        for (let i = 0; i < ElasticCollisionSimulation.MAX_PARTICLES; i++) {
+        for (let i = 0; i < GravitySimulation.MAX_PARTICLES; i++) {
             this.particlePool.push(new Particle());
         }
         this.particles = [this.particlePool.pop()!];
@@ -30,15 +30,15 @@ export class ElasticCollisionSimulation extends Simulation {
         while (this.accumulatedTime >= GlobalConfig.FIXED_TIME_STEP) {
             for (let i = 0; i < this.particles.length; i++) {
                 for (let j = i + 1; j < this.particles.length; j++) {
-                    this.particles[i].resolveCollisions(this.particles[j]);
+                    this.particles[i].applyInteraction(this.particles[j]);
                 }
             }
+            this.particles.forEach((p) => p.integrateAcceleration(GlobalConfig.FIXED_TIME_STEP));
             this.particles.forEach((p) => p.updatePosition(GlobalConfig.FIXED_TIME_STEP));
             this.accumulatedTime -= GlobalConfig.FIXED_TIME_STEP;
         }
-
         this.display.renderParticles(this.particles, this.accumulatedTime / GlobalConfig.FIXED_TIME_STEP);
-    };
+    }
 
     private spawnNewParticles(deltaTime: number): void {
         const RATE = .5;

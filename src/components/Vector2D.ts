@@ -27,12 +27,12 @@ export class Vector2D {
         this.y *= k;
     }
 
-    public invertX(): void {
-        this.x *= -1;
+    public invertX(restitution: number = 1): void {
+        this.x *= -restitution;
     }
 
-    public invertY(): void {
-        this.y *= -1;
+    public invertY(restitution: number = 1): void {
+        this.y *= -restitution;
     }
 
     public normalize(): void {
