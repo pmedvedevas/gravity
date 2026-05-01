@@ -5,12 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>gravity</title>
   </head>
-  <body>
-  <label>
-    Gravity:
-    <input type="checkbox" onchange="GlobalConfig.toggleGravity()">
-  </label>
-  <canvas width="1000" height="700" id="canvas"></canvas>
-    <script type="module" src="./src/main.ts"></script>
+  <body style="display: flex; gap: 1rem">
+  <canvas width="1000" height="700" id="canvas" style="background: #2e2e2e"></canvas>
+  <div id="settings" style="display: flex; flex-direction: column; gap: .5rem"></div>
+  <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

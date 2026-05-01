@@ -10,9 +10,6 @@ export type ParticleConstructorParams = Readonly<{
     mass?: number;
 }>
 
-const G = 20000;
-const RESTITUTION = 0.6;
-
 export class Particle {
     private readonly position: Vector2D;
     private readonly prevPosition: Vector2D;
@@ -47,22 +44,22 @@ export class Particle {
         this.position.add(deltaDistance);
 
         if (this.position.x - this.radius <= 0) {
-            this.velocity.invertX(RESTITUTION);
+            this.velocity.invertX(GlobalConfig.getRestitution());
             this.position.x = this.radius;
         }
 
         if (this.position.x + this.radius >= GlobalConfig.canvasWidth) {
-            this.velocity.invertX(RESTITUTION);
+            this.velocity.invertX(GlobalConfig.getRestitution());
             this.position.x = GlobalConfig.canvasWidth - this.radius;
         }
 
         if (this.position.y - this.radius <= 0) {
-            this.velocity.invertY(RESTITUTION);
+            this.velocity.invertY(GlobalConfig.getRestitution());
             this.position.y = this.radius;
         }
 
         if (this.position.y + this.radius >= GlobalConfig.canvasHeight) {
-            this.velocity.invertY(RESTITUTION);
+            this.velocity.invertY(GlobalConfig.getRestitution());
             this.position.y = GlobalConfig.canvasHeight - this.radius;
         }
     };
@@ -84,7 +81,7 @@ export class Particle {
             return;
         }
 
-        const impulseMagnitude = (-(1 + RESTITUTION) * velocityAlongCollisionNormal) / ((1 / this.mass) + (1 / other.mass));
+        const impulseMagnitude = (-(1 + GlobalConfig.getRestitution()) * velocityAlongCollisionNormal) / ((1 / this.mass) + (1 / other.mass));
         const impulse = unitNormal.getMultiplied(impulseMagnitude);
         const thisParticleImpulse = impulse.getMultiplied(1 / this.mass);
         const otherParticleImpulse = impulse.getMultiplied(1 / other.mass);
@@ -109,8 +106,8 @@ export class Particle {
         }
 
         if (GlobalConfig.isGravityOn()) {
-            const accelerationAppliedOnThis = delta.getMultiplied(G * Math.pow(distance, -3) * other.mass)
-            const accelerationAppliedOnOther = delta.getMultiplied(G * Math.pow(distance, -3) * this.mass)
+            const accelerationAppliedOnThis = delta.getMultiplied(GlobalConfig.getG() * Math.pow(distance, -3) * other.mass)
+            const accelerationAppliedOnOther = delta.getMultiplied(GlobalConfig.getG() * Math.pow(distance, -3) * this.mass)
             this.acceleration.add(accelerationAppliedOnThis);
             other.acceleration.subtract(accelerationAppliedOnOther);
         }

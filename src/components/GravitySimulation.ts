@@ -1,31 +1,51 @@
-import { Simulation } from "./Simulation.ts";
 import { Particle } from "./Particle.ts";
 import { GlobalConfig } from "./GlobalConfig.ts";
+import { Display } from "./Display.ts";
 
-export class GravitySimulation extends Simulation {
-    private static readonly MAX_PARTICLES = 5;
-    private readonly particlePool: Particle[];
-    private readonly particles: Particle[];
-    private spawnTimer = 0;
+export class GravitySimulation {
+    private readonly particles: Particle[] = [];
+    private pauseTime = 0;
+    public lastTime = 0;
+    public accumulatedTime = 0;
+    public readonly display: Display;
 
     constructor() {
-        super();
-        this.particlePool = [];
-        for (let i = 0; i < GravitySimulation.MAX_PARTICLES; i++) {
-            this.particlePool.push(new Particle());
-        }
-        this.particles = [this.particlePool.pop()!];
+        this.display = new Display();
+    }
+
+    public start() {
+        requestAnimationFrame(this.loop)
+    }
+
+    private readonly loop = (timestamp: number): void => {
+        this.update(timestamp);
+        requestAnimationFrame(this.loop);
     }
 
     public update(timestamp: number): void {
+        if (!GlobalConfig.isPlaying()) {
+            if (this.lastTime !== 0 && this.pauseTime === 0) {
+                this.pauseTime = timestamp;
+            }
+            return;
+        }
+        if (GlobalConfig.isReset()) {
+            GlobalConfig.toggleReset();
+            this.reset();
+        }
         if (this.lastTime === 0) {
+            this.initialize();
             this.lastTime = timestamp;
+        }
+        if (this.pauseTime > 0) {
+            const pauseDelta = timestamp - this.pauseTime;
+            this.lastTime += pauseDelta;
+            this.pauseTime = 0;
         }
 
         const deltaTime = (timestamp - this.lastTime) / 1000;
         this.lastTime = timestamp;
         this.accumulatedTime += deltaTime;
-        this.spawnNewParticles(deltaTime);
 
         while (this.accumulatedTime >= GlobalConfig.FIXED_TIME_STEP) {
             for (let i = 0; i < this.particles.length; i++) {
@@ -40,14 +60,14 @@ export class GravitySimulation extends Simulation {
         this.display.renderParticles(this.particles, this.accumulatedTime / GlobalConfig.FIXED_TIME_STEP);
     }
 
-    private spawnNewParticles(deltaTime: number): void {
-        const RATE = .5;
-        this.spawnTimer += deltaTime;
-        if (this.spawnTimer < RATE || !this.particlePool.length) {
-            return;
+    private initialize(): void {
+        for (let i = 0; i < GlobalConfig.getParticlesCount(); i++) {
+            this.particles.push(new Particle({ radius: GlobalConfig.getParticleRadius() }));
         }
-        const particle = this.particlePool.pop();
-        this.particles.push(particle!);
-        this.spawnTimer = 0;
+    }
+
+    private reset(): void {
+        this.particles.length = 0;
+        this.initialize();
     }
 }
