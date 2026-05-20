@@ -8,7 +8,7 @@ export type ParticleConstructorParams = Readonly<{
     angle?: number;
     radius?: number;
     mass?: number;
-}>
+}>;
 
 export class Particle {
     private readonly position: Vector2D;
@@ -18,7 +18,10 @@ export class Particle {
     private readonly mass: number;
     private readonly acceleration: Vector2D;
 
-    constructor(params: ParticleConstructorParams | undefined, private readonly config: SimulationConfig) {
+    constructor(
+        params: ParticleConstructorParams | undefined,
+        private readonly config: SimulationConfig,
+    ) {
         const { x, y, angle, speed, radius, mass } = params ?? {};
         this.radius = radius ?? this.generateRandomNumber(10, 70);
         this.mass = mass ?? this.radius;
@@ -81,7 +84,9 @@ export class Particle {
             return;
         }
 
-        const impulseMagnitude = (-(1 + this.config.restitution) * velocityAlongCollisionNormal) / ((1 / this.mass) + (1 / other.mass));
+        const impulseMagnitude =
+            (-(1 + this.config.restitution) * velocityAlongCollisionNormal) /
+            (1 / this.mass + 1 / other.mass);
         const impulse = unitNormal.getMultiplied(impulseMagnitude);
         const thisParticleImpulse = impulse.getMultiplied(1 / this.mass);
         const otherParticleImpulse = impulse.getMultiplied(1 / other.mass);
@@ -106,8 +111,12 @@ export class Particle {
         }
 
         if (this.config.gravityOn) {
-            const accelerationAppliedOnThis = delta.getMultiplied(this.config.g * Math.pow(distance, -3) * other.mass);
-            const accelerationAppliedOnOther = delta.getMultiplied(this.config.g * Math.pow(distance, -3) * this.mass);
+            const accelerationAppliedOnThis = delta.getMultiplied(
+                this.config.g * distance ** -3 * other.mass,
+            );
+            const accelerationAppliedOnOther = delta.getMultiplied(
+                this.config.g * distance ** -3 * this.mass,
+            );
             this.acceleration.add(accelerationAppliedOnThis);
             other.acceleration.subtract(accelerationAppliedOnOther);
         }
@@ -125,8 +134,12 @@ export class Particle {
     }
 
     private getInitialPosition(x?: number, y?: number): Vector2D {
-        const positionX = x ?? this.generateRandomNumber(this.radius, SimulationConfig.CANVAS_WIDTH - this.radius);
-        const positionY = y ?? this.generateRandomNumber(this.radius, SimulationConfig.CANVAS_HEIGHT - this.radius);
+        const positionX =
+            x ??
+            this.generateRandomNumber(this.radius, SimulationConfig.CANVAS_WIDTH - this.radius);
+        const positionY =
+            y ??
+            this.generateRandomNumber(this.radius, SimulationConfig.CANVAS_HEIGHT - this.radius);
         return new Vector2D(positionX, positionY);
     }
 
@@ -146,12 +159,24 @@ export class Particle {
         return angle * (Math.PI / 180);
     }
 
-    private isParticleConstructorParamsValid({ x, y, radius, mass, angle }: ParticleConstructorParams): boolean {
-        return (!x || x > 0 && x <= SimulationConfig.CANVAS_WIDTH - this.radius) &&
-            (!y || y > 0 && y <= SimulationConfig.CANVAS_HEIGHT - this.radius) &&
-            (!angle || angle > 0 && angle <= 360) &&
-            (!radius || radius > 0 && radius < (Math.min(SimulationConfig.CANVAS_HEIGHT, SimulationConfig.CANVAS_WIDTH) / 4)) &&
-            (!mass || mass > 0 && mass !== Infinity);
+    private isParticleConstructorParamsValid({
+        x,
+        y,
+        radius,
+        mass,
+        angle,
+    }: ParticleConstructorParams): boolean {
+        return (
+            (!x || (x > 0 && x <= SimulationConfig.CANVAS_WIDTH - this.radius)) &&
+            (!y || (y > 0 && y <= SimulationConfig.CANVAS_HEIGHT - this.radius)) &&
+            (!angle || (angle > 0 && angle <= 360)) &&
+            (!radius ||
+                (radius > 0 &&
+                    radius <
+                        Math.min(SimulationConfig.CANVAS_HEIGHT, SimulationConfig.CANVAS_WIDTH) /
+                            4)) &&
+            (!mass || (mass > 0 && mass !== Infinity))
+        );
     }
 
     private resetAcceleration(): void {

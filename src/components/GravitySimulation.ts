@@ -1,6 +1,6 @@
-import { Particle } from "./Particle";
-import { SimulationConfig } from "./GlobalConfig";
 import { Display } from "./Display";
+import { SimulationConfig } from "./GlobalConfig";
+import { Particle } from "./Particle";
 
 export class GravitySimulation {
     private readonly particles: Particle[] = [];
@@ -20,7 +20,7 @@ export class GravitySimulation {
     private readonly loop = (timestamp: number): void => {
         this.update(timestamp);
         requestAnimationFrame(this.loop);
-    }
+    };
 
     public update(timestamp: number): void {
         if (!this.config.playing) {
@@ -53,11 +53,18 @@ export class GravitySimulation {
                     this.particles[i].applyInteraction(this.particles[j]);
                 }
             }
-            this.particles.forEach((p) => p.integrateAcceleration(SimulationConfig.FIXED_TIME_STEP));
-            this.particles.forEach((p) => p.updatePosition(SimulationConfig.FIXED_TIME_STEP));
+            for (const p of this.particles) {
+                p.integrateAcceleration(SimulationConfig.FIXED_TIME_STEP);
+            }
+            for (const p of this.particles) {
+                p.updatePosition(SimulationConfig.FIXED_TIME_STEP);
+            }
             this.accumulatedTime -= SimulationConfig.FIXED_TIME_STEP;
         }
-        this.display.renderParticles(this.particles, this.accumulatedTime / SimulationConfig.FIXED_TIME_STEP);
+        this.display.renderParticles(
+            this.particles,
+            this.accumulatedTime / SimulationConfig.FIXED_TIME_STEP,
+        );
     }
 
     private initialize(): void {

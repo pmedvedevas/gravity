@@ -1,6 +1,6 @@
+import { SimulationConfig } from "./components/GlobalConfig";
 import { GravitySimulation } from "./components/GravitySimulation";
 import { SettingsUI } from "./components/SettingsUI";
-import { SimulationConfig } from "./components/GlobalConfig";
 
 const config = new SimulationConfig();
 new SettingsUI(config);
