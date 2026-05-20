@@ -68,4 +68,4 @@ export class GlobalConfig {
     }
 }
 
-window.GlobalConfig = GlobalConfig;
+(window as unknown as { GlobalConfig: GlobalConfig }).GlobalConfig = GlobalConfig;

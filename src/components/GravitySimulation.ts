@@ -1,6 +1,6 @@
-import { Particle } from "./Particle.ts";
-import { GlobalConfig } from "./GlobalConfig.ts";
-import { Display } from "./Display.ts";
+import { Particle } from "./Particle";
+import { GlobalConfig } from "./GlobalConfig";
+import { Display } from "./Display";
 
 export class GravitySimulation {
     private readonly particles: Particle[] = [];

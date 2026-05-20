@@ -1,5 +1,5 @@
-import { GlobalConfig } from "./GlobalConfig.ts";
-import { Vector2D } from "./Vector2D.ts";
+import { GlobalConfig } from "./GlobalConfig";
+import { Vector2D } from "./Vector2D";
 
 export type ParticleConstructorParams = Readonly<{
     x?: number;

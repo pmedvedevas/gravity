@@ -1,5 +1,5 @@
-import { GlobalConfig } from "./GlobalConfig.ts";
-import type { Particle } from "./Particle.ts";
+import { GlobalConfig } from "./GlobalConfig";
+import type { Particle } from "./Particle";
 
 export class Display {
     private readonly context = GlobalConfig.CANVAS.getContext('2d') as CanvasRenderingContext2D;

@@ -1,5 +1,5 @@
-import { GravitySimulation } from "./components/GravitySimulation.ts";
-import { SettingsUI } from "./components/SettingsUI.ts";
+import { GravitySimulation } from "./components/GravitySimulation";
+import { SettingsUI } from "./components/SettingsUI";
 
 new SettingsUI();
 const simulation = new GravitySimulation();

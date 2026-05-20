@@ -1,4 +1,4 @@
-import { GlobalConfig } from "./GlobalConfig.ts";
+import { GlobalConfig } from "./GlobalConfig";
 
 // TODO: could clean this up
 export class SettingsUI {
@@ -40,39 +40,39 @@ export class SettingsUI {
               <button type="button" id="reset-btn">Reset</button>
             `
         const playBtn = document.getElementById("play-btn");
-        playBtn.addEventListener("click", () => {
+        playBtn?.addEventListener("click", () => {
             GlobalConfig.toggleIsPlaying();
-            playBtn.textContent = `${GlobalConfig.isPlaying() ? 'Pause' : 'Play'}`
+            playBtn!.textContent = `${GlobalConfig.isPlaying() ? 'Pause' : 'Play'}`
         })
-        const countInput = document.getElementById("count-input");
-        countInput.addEventListener('input', (e) => {
-            const value = Number(e.target.value)
+        const countInput = document.querySelector<HTMLInputElement>("#count-input");
+        countInput?.addEventListener('input', (e) => {
+            const value = Number(countInput?.value)
             if (!isNaN(value)) {
                 GlobalConfig.setParticlesCount(value);
             }
         })
-        const radiusInput = document.getElementById("radius-input");
-        radiusInput.addEventListener('input', (e) => {
-            const value = Number(e.target.value)
+        const radiusInput = document.querySelector<HTMLInputElement>("#radius-input");
+        radiusInput?.addEventListener('input', (e) => {
+            const value = Number(radiusInput?.value)
             GlobalConfig.setParticleRadius(isNaN(value) ? undefined : value);
         })
         const resetBtn = document.getElementById("reset-btn");
-        resetBtn.addEventListener("click", () => {
+        resetBtn?.addEventListener("click", () => {
             GlobalConfig.toggleReset();
         })
         const restitutionValue = document.getElementById("restitution-value");
-        restitutionValue.innerHTML = GlobalConfig.getRestitution();
-        const restitutionInput = document.getElementById("restitution-input");
-        restitutionInput.addEventListener("click", (e) => {
-            const value = Number(e.target.value)
+        restitutionValue!.innerHTML = `${GlobalConfig.getRestitution()}`;
+        const restitutionInput = document.querySelector<HTMLInputElement>("#restitution-input");
+        restitutionInput?.addEventListener("click", (e) => {
+            const value = Number(restitutionInput?.value)
             if (!isNaN(value)) {
                 GlobalConfig.setRestitution(value);
-                restitutionValue.innerHTML = value;
+                restitutionValue!.innerHTML = `${value}`;
             }
         })
-        const gInput = document.getElementById("g-input");
-        gInput.addEventListener('input', (e) => {
-            const value = Number(e.target.value)
+        const gInput = document.querySelector<HTMLInputElement>("#g-input");
+        gInput?.addEventListener('input', (e) => {
+            const value = Number(gInput?.value)
             if (!isNaN(value)) {
                 GlobalConfig.setG(value);
             }
