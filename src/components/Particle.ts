@@ -1,4 +1,4 @@
-import { GlobalConfig } from "./GlobalConfig";
+import { SimulationConfig } from "./GlobalConfig";
 import { Vector2D } from "./Vector2D";
 
 export type ParticleConstructorParams = Readonly<{
@@ -18,7 +18,7 @@ export class Particle {
     private readonly mass: number;
     private readonly acceleration: Vector2D;
 
-    constructor(params?: ParticleConstructorParams) {
+    constructor(params: ParticleConstructorParams | undefined, private readonly config: SimulationConfig) {
         const { x, y, angle, speed, radius, mass } = params ?? {};
         this.radius = radius ?? this.generateRandomNumber(10, 70);
         this.mass = mass ?? this.radius;
@@ -28,7 +28,7 @@ export class Particle {
         this.acceleration = new Vector2D(0, 0);
 
         if (params && !this.isParticleConstructorParamsValid(params)) {
-            throw new Error("Particle constructor params are not valid")
+            throw new Error("Particle constructor params are not valid");
         }
     }
 
@@ -44,25 +44,25 @@ export class Particle {
         this.position.add(deltaDistance);
 
         if (this.position.x - this.radius <= 0) {
-            this.velocity.invertX(GlobalConfig.getRestitution());
+            this.velocity.invertX(this.config.restitution);
             this.position.x = this.radius;
         }
 
-        if (this.position.x + this.radius >= GlobalConfig.canvasWidth) {
-            this.velocity.invertX(GlobalConfig.getRestitution());
-            this.position.x = GlobalConfig.canvasWidth - this.radius;
+        if (this.position.x + this.radius >= SimulationConfig.CANVAS_WIDTH) {
+            this.velocity.invertX(this.config.restitution);
+            this.position.x = SimulationConfig.CANVAS_WIDTH - this.radius;
         }
 
         if (this.position.y - this.radius <= 0) {
-            this.velocity.invertY(GlobalConfig.getRestitution());
+            this.velocity.invertY(this.config.restitution);
             this.position.y = this.radius;
         }
 
-        if (this.position.y + this.radius >= GlobalConfig.canvasHeight) {
-            this.velocity.invertY(GlobalConfig.getRestitution());
-            this.position.y = GlobalConfig.canvasHeight - this.radius;
+        if (this.position.y + this.radius >= SimulationConfig.CANVAS_HEIGHT) {
+            this.velocity.invertY(this.config.restitution);
+            this.position.y = SimulationConfig.CANVAS_HEIGHT - this.radius;
         }
-    };
+    }
 
     public resolveCollisions(other: Particle): void {
         const collisionNormal = other.position.getSubtracted(this.position);
@@ -81,7 +81,7 @@ export class Particle {
             return;
         }
 
-        const impulseMagnitude = (-(1 + GlobalConfig.getRestitution()) * velocityAlongCollisionNormal) / ((1 / this.mass) + (1 / other.mass));
+        const impulseMagnitude = (-(1 + this.config.restitution) * velocityAlongCollisionNormal) / ((1 / this.mass) + (1 / other.mass));
         const impulse = unitNormal.getMultiplied(impulseMagnitude);
         const thisParticleImpulse = impulse.getMultiplied(1 / this.mass);
         const otherParticleImpulse = impulse.getMultiplied(1 / other.mass);
@@ -105,9 +105,9 @@ export class Particle {
             return;
         }
 
-        if (GlobalConfig.isGravityOn()) {
-            const accelerationAppliedOnThis = delta.getMultiplied(GlobalConfig.getG() * Math.pow(distance, -3) * other.mass)
-            const accelerationAppliedOnOther = delta.getMultiplied(GlobalConfig.getG() * Math.pow(distance, -3) * this.mass)
+        if (this.config.gravityOn) {
+            const accelerationAppliedOnThis = delta.getMultiplied(this.config.g * Math.pow(distance, -3) * other.mass);
+            const accelerationAppliedOnOther = delta.getMultiplied(this.config.g * Math.pow(distance, -3) * this.mass);
             this.acceleration.add(accelerationAppliedOnThis);
             other.acceleration.subtract(accelerationAppliedOnOther);
         }
@@ -125,8 +125,8 @@ export class Particle {
     }
 
     private getInitialPosition(x?: number, y?: number): Vector2D {
-        const positionX = x ?? this.generateRandomNumber(this.radius, GlobalConfig.canvasWidth - this.radius);
-        const positionY = y ?? this.generateRandomNumber(this.radius, GlobalConfig.canvasHeight - this.radius);
+        const positionX = x ?? this.generateRandomNumber(this.radius, SimulationConfig.CANVAS_WIDTH - this.radius);
+        const positionY = y ?? this.generateRandomNumber(this.radius, SimulationConfig.CANVAS_HEIGHT - this.radius);
         return new Vector2D(positionX, positionY);
     }
 
@@ -147,11 +147,11 @@ export class Particle {
     }
 
     private isParticleConstructorParamsValid({ x, y, radius, mass, angle }: ParticleConstructorParams): boolean {
-        return (!x || x > 0 && x <= GlobalConfig.canvasWidth - this.radius) &&
-            (!y || y > 0 && y <= GlobalConfig.canvasHeight - this.radius) &&
+        return (!x || x > 0 && x <= SimulationConfig.CANVAS_WIDTH - this.radius) &&
+            (!y || y > 0 && y <= SimulationConfig.CANVAS_HEIGHT - this.radius) &&
             (!angle || angle > 0 && angle <= 360) &&
-            (!radius || radius > 0 && radius < (Math.min(GlobalConfig.canvasHeight, GlobalConfig.canvasWidth) / 4)) &&
-            (!mass || mass > 0 && mass !== Infinity)
+            (!radius || radius > 0 && radius < (Math.min(SimulationConfig.CANVAS_HEIGHT, SimulationConfig.CANVAS_WIDTH) / 4)) &&
+            (!mass || mass > 0 && mass !== Infinity);
     }
 
     private resetAcceleration(): void {

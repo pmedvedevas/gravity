@@ -1,5 +1,5 @@
 import { Particle } from "./Particle";
-import { GlobalConfig } from "./GlobalConfig";
+import { SimulationConfig } from "./GlobalConfig";
 import { Display } from "./Display";
 
 export class GravitySimulation {
@@ -9,12 +9,12 @@ export class GravitySimulation {
     public accumulatedTime = 0;
     public readonly display: Display;
 
-    constructor() {
+    constructor(private readonly config: SimulationConfig) {
         this.display = new Display();
     }
 
     public start() {
-        requestAnimationFrame(this.loop)
+        requestAnimationFrame(this.loop);
     }
 
     private readonly loop = (timestamp: number): void => {
@@ -23,14 +23,14 @@ export class GravitySimulation {
     }
 
     public update(timestamp: number): void {
-        if (!GlobalConfig.isPlaying()) {
+        if (!this.config.playing) {
             if (this.lastTime !== 0 && this.pauseTime === 0) {
                 this.pauseTime = timestamp;
             }
             return;
         }
-        if (GlobalConfig.isReset()) {
-            GlobalConfig.toggleReset();
+        if (this.config.reset) {
+            this.config.reset = false;
             this.reset();
         }
         if (this.lastTime === 0) {
@@ -47,22 +47,22 @@ export class GravitySimulation {
         this.lastTime = timestamp;
         this.accumulatedTime += deltaTime;
 
-        while (this.accumulatedTime >= GlobalConfig.FIXED_TIME_STEP) {
+        while (this.accumulatedTime >= SimulationConfig.FIXED_TIME_STEP) {
             for (let i = 0; i < this.particles.length; i++) {
                 for (let j = i + 1; j < this.particles.length; j++) {
                     this.particles[i].applyInteraction(this.particles[j]);
                 }
             }
-            this.particles.forEach((p) => p.integrateAcceleration(GlobalConfig.FIXED_TIME_STEP));
-            this.particles.forEach((p) => p.updatePosition(GlobalConfig.FIXED_TIME_STEP));
-            this.accumulatedTime -= GlobalConfig.FIXED_TIME_STEP;
+            this.particles.forEach((p) => p.integrateAcceleration(SimulationConfig.FIXED_TIME_STEP));
+            this.particles.forEach((p) => p.updatePosition(SimulationConfig.FIXED_TIME_STEP));
+            this.accumulatedTime -= SimulationConfig.FIXED_TIME_STEP;
         }
-        this.display.renderParticles(this.particles, this.accumulatedTime / GlobalConfig.FIXED_TIME_STEP);
+        this.display.renderParticles(this.particles, this.accumulatedTime / SimulationConfig.FIXED_TIME_STEP);
     }
 
     private initialize(): void {
-        for (let i = 0; i < GlobalConfig.getParticlesCount(); i++) {
-            this.particles.push(new Particle({ radius: GlobalConfig.getParticleRadius() }));
+        for (let i = 0; i < this.config.particlesCount; i++) {
+            this.particles.push(new Particle({ radius: this.config.particleRadius }, this.config));
         }
     }
 
